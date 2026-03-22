@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة BANK SNO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #c9a0dc; --bg: #0a0a0c; --card: #16161a; --taken: #ff4d6d; --available: #00f2ff; --text: #e0e0e0; }
+        body { background: var(--bg); color: var(--text); font-family: 'Tajawal', sans-serif; margin: 0; padding: 20px; height: 100vh; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 10px; }
+
+        .header { text-align: center; padding: 15px; background: linear-gradient(to bottom, #1a1a2e, var(--bg)); border-radius: 15px; border: 1px solid rgba(201,160,220,0.2); margin-bottom: 15px; flex-shrink: 0; }
+        .search-box { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--primary); background: var(--card); color: white; margin-bottom: 15px; box-sizing: border-box; flex-shrink: 0; }
+        
+        .tabs { display: flex; justify-content: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; flex-shrink: 0; }
+        .tab-btn { background: var(--card); border: 1px solid var(--primary); color: white; padding: 6px 12px; cursor: pointer; border-radius: 50px; font-size: 0.85rem; transition: 0.2s; }
+        .tab-btn.active { background: var(--primary); color: #000; font-weight: bold; }
+        
+        #content { flex-grow: 1; overflow-y: auto; padding-right: 5px; padding-bottom: 80px; }
+        .letter-section { margin-bottom: 25px; }
+        .letter-header { background: var(--primary); color: #000; padding: 4px 15px; border-radius: 5px; font-weight: bold; margin-bottom: 12px; display: inline-block; }
+        .titles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+        .title-card { background: var(--card); padding: 12px; border-radius: 12px; text-align: center; border: 1px solid rgba(255,255,255,0.05); }
+        .status { font-size: 0.75rem; margin-top: 5px; display: block; font-weight: bold; }
+        .is-taken { color: var(--taken); } .is-available { color: var(--available); }
+        .admin-tools { display: flex; margin-top: 8px; border-top: 1px solid #333; padding-top: 8px; gap: 5px; }
+        .btn-tool { background: #000; border: 1px solid #444; color: white; padding: 4px; border-radius: 5px; cursor: pointer; flex: 1; font-size: 10px; }
+        
+        #admin-panel, #admin-login { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #1a1a1a; padding: 20px; border-radius: 15px; z-index: 1000; width: 90%; max-width: 350px; border: 2px solid var(--primary); max-height: 90vh; overflow-y: auto; }
+        input, select, .btn-action { width: 100%; padding: 10px; margin: 6px 0; border-radius: 8px; border: 1px solid #333; background: #000; color: white; box-sizing: border-box; font-family: 'Tajawal'; }
+        .btn-action { background: var(--primary); color: #000; font-weight: bold; cursor: pointer; border: none; }
+        #overlay { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:999; }
+        
+        .mod-item { display: flex; justify-content: space-between; align-items: center; background: #000; padding: 8px; border-radius: 5px; margin-bottom: 5px; border: 1px solid #333; font-size: 0.85rem; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>👑 إدارة BANK SNO</h1>
+    <p>نظام الألقاب ببنك سنو</p>
+</div>
+
+<input type="text" id="search-input" class="search-box" placeholder="🔍 ابحث عن لقب..." oninput="render()">
+
+<div class="tabs" id="gender-tabs">
+    <button class="tab-btn active" onclick="setGenderFilter('all', this)">الكل 🌍</button>
+    <button class="tab-btn" onclick="setGenderFilter('male', this)">أولاد ⚔️</button>
+    <button class="tab-btn" onclick="setGenderFilter('female', this)">بنات ✨</button>
+</div>
+
+<div class="tabs" id="status-tabs" style="margin-bottom: 10px;">
+    <button class="tab-btn active" onclick="setStatusFilter('all', this)">الحالة (الكل)</button>
+    <button class="tab-btn" onclick="setStatusFilter('taken', this)">مأخوذ 💗</button>
+    <button class="tab-btn" onclick="setStatusFilter('available', this)">متوفر 🥀</button>
+</div>
+
+<div id="content"></div>
+
+<div id="overlay" onclick="closePanels()"></div>
+
+<div id="admin-login">
+    <h3 style="text-align:center">🔐 دخول الإدارة</h3>
+    <input type="text" id="user" placeholder="اليوزر">
+    <input type="password" id="pass" placeholder="الباسورد">
+    <button class="btn-action" onclick="handleLogin()">دخول</button>
+</div>
+
+<div id="admin-panel">
+    <h3>إضافة لقب جديد</h3>
+    <input type="text" id="new-name" placeholder="الاسم">
+    <input type="text" id="new-emoji" placeholder="الإيموجي">
+    <select id="new-gen">
+        <option value="male">ولد ⚔️</option>
+        <option value="female">بنت ✨</option>
+    </select>
+    <select id="new-status">
+        <option value="false">متوفر 🥀</option>
+        <option value="true">مأخوذ 💗</option>
+    </select>
+    <button class="btn-action" onclick="addNew()">إضافة وحفظ للقاعدة +</button>
+
+    <div id="master-only" style="display:none; margin-top:15px; border-top:1px solid #c9a0dc; padding-top:10px;">
+        <h4 style="margin: 5px 0; color: var(--primary);">💎 إدارة المشرفين</h4>
+        <input type="text" id="mod-name" placeholder="اسم المشرف">
+        <input type="text" id="mod-u" placeholder="اسم المستخدم">
+        <input type="password" id="mod-p" placeholder="كلمة المرور">
+        <button class="btn-action" style="background:#4caf50" onclick="addMod()">حفظ المشرف</button>
+        
+        <div id="mods-list" style="margin-top:15px;">
+            <p style="font-size: 0.8rem; border-bottom: 1px solid #333; padding-bottom: 5px;">قائمة المشرفين الحالية:</p>
+            <div id="mods-container"></div>
+        </div>
+    </div>
+</div>
+
+<button onclick="openLogin()" id="admin-lock" style="position:fixed; bottom:20px; left:20px; background:var(--card); border:1px solid var(--primary); color:white; width:50px; height:50px; border-radius:50%; cursor:pointer; z-index:1001; font-size: 20px;">🔐</button>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, where, getDocs, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyC9FbOJ5nmwaPtk2M8RvIOkIdkuHqmGhkY",
+        authDomain: "alqap-b8916.firebaseapp.com",
+        projectId: "alqap-b8916",
+        storageBucket: "alqap-b8916.firebasestorage.app",
+        messagingSenderId: "144016671853",
+        appId: "1:144016671853:web:c33185821626b82f62eb64"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const TG_TOKEN = "8679297516:AAG9TnrcosDBpqYQClHPc-iX_5nejzq_Q6o";
+    const CH_ID = "7061804635";
+
+    let currentAdmin = null;
+    let allTitles = [];
+    let genderFilter = 'all';
+    let statusFilter = 'all';
+
+    async function notify(msg) {
+        try { fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage?chat_id=${CH_ID}&text=${encodeURIComponent(msg)}`); } catch(e) {}
+    }
+
+    // متابعة الألقاب
+    onSnapshot(collection(db, "titles"), (snap) => {
+        allTitles = snap.docs.map(d => ({id: d.id, ...d.data()}));
+        render();
+    });
+
+    // متابعة المشرفين (لليامي فقط)
+    onSnapshot(collection(db, "mods"), (snap) => {
+        const container = document.getElementById('mods-container');
+        container.innerHTML = '';
+        snap.docs.forEach(d => {
+            const data = d.data();
+            container.innerHTML += `
+                <div class="mod-item">
+                    <span>${data.name || data.u}</span>
+                    <button style="background:none; border:none; color:red; cursor:pointer;" onclick="deleteMod('${d.id}', '${data.name || data.u}')">🗑️</button>
+                </div>`;
+        });
+    });
+
+    window.render = () => {
+        const cont = document.getElementById('content');
+        const search = document.getElementById('search-input').value.trim();
+        cont.innerHTML = '';
+        let list = allTitles;
+        if (genderFilter !== 'all') list = list.filter(t => t.gender === genderFilter);
+        if (statusFilter === 'taken') list = list.filter(t => t.isTaken === true);
+        else if (statusFilter === 'available') list = list.filter(t => t.isTaken === false);
+        if (search) list = list.filter(t => t.name.includes(search));
+        list.sort((a,b) => a.name.localeCompare(b.name, 'ar'));
+        const groups = list.reduce((acc, t) => {
+            const char = t.name.charAt(0);
+            if(!acc[char]) acc[char] = [];
+            acc[char].push(t);
+            return acc;
+        }, {});
+        Object.keys(groups).sort().forEach(char => {
+            let html = `<div class="letter-section"><div class="letter-header"> { ${char} } </div><div class="titles-grid">`;
+            groups[char].forEach(t => {
+                html += `<div class="title-card">
+                    <strong>${t.name} ${t.emoji || ''}</strong>
+                    <span class="status ${t.isTaken ? 'is-taken' : 'is-available'}">${t.isTaken ? 'مأخوذ 💗' : 'متوفر 🥀'}</span>
+                    ${currentAdmin ? `<div class="admin-tools">
+                        <button class="btn-tool" onclick="toggleStatus('${t.id}', ${t.isTaken}, '${t.name}')">🔄</button>
+                        <button class="btn-tool" style="color:red" onclick="deleteTitle('${t.id}', '${t.name}')">🗑️</button>
+                    </div>` : ''}
+                </div>`;
+            });
+            cont.innerHTML += html + `</div></div>`;
+        });
+    };
+
+    window.setGenderFilter = (val, btn) => {
+        genderFilter = val;
+        document.querySelectorAll('#gender-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+    };
+
+    window.setStatusFilter = (val, btn) => {
+        statusFilter = val;
+        document.querySelectorAll('#status-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+    };
+
+    window.handleLogin = async () => {
+        const u = document.getElementById('user').value;
+        const p = document.getElementById('pass').value;
+        if(u === "Yami" && p === "Yami100") {
+            currentAdmin = 'Yami (Master)';
+            document.getElementById('master-only').style.display='block';
+            loginSuccess();
+        } else {
+            const q = await getDocs(query(collection(db, "mods"), where("u","==",u), where("p","==",p)));
+            if(!q.empty) { currentAdmin = u; loginSuccess(); }
+            else alert("خطأ!");
+        }
+    };
+    function loginSuccess() { document.getElementById('admin-lock').innerText = '⚙️'; closePanels(); render(); }
+
+    window.addNew = async () => {
+        const nameInput = document.getElementById('new-name');
+        const name = nameInput.value;
+        if(!name) return;
+        try {
+            await addDoc(collection(db, "titles"), { 
+                name, 
+                emoji: document.getElementById('new-emoji').value, 
+                gender: document.getElementById('new-gen').value, 
+                isTaken: document.getElementById('new-status').value === "true" 
+            });
+            nameInput.value = ''; document.getElementById('new-emoji').value = '';
+            notify(`✨ [${currentAdmin}] أضاف لقب: ${name}`);
+        } catch (e) { alert("خطأ!"); }
+    };
+
+    window.addMod = async () => {
+        const nInput = document.getElementById('mod-name');
+        const uInput = document.getElementById('mod-u');
+        const pInput = document.getElementById('mod-p');
+        if(!uInput.value || !pInput.value) return;
+        await addDoc(collection(db, "mods"), { name: nInput.value, u: uInput.value, p: pInput.value });
+        nInput.value = ''; uInput.value = ''; pInput.value = '';
+        alert("تم حفظ المشرف");
+    };
+
+    window.deleteMod = async (id, name) => {
+        if(confirm(`حذف المشرف ${name}؟`)) await deleteDoc(doc(db, "mods", id));
+    };
+
+    window.toggleStatus = async (id, stat, name) => {
+        await updateDoc(doc(db, "titles", id), { isTaken: !stat });
+        notify(`🔄 [${currentAdmin}] عدّل حالة لقب: ${name}`);
+    };
+
+    window.deleteTitle = async (id, name) => {
+        if(confirm(`حذف ${name}؟`)) {
+            await deleteDoc(doc(db, "titles", id));
+            notify(`🗑️ [${currentAdmin}] حذف لقب: ${name}`);
+        }
+    };
+
+    window.openLogin = () => { document.getElementById('overlay').style.display='block'; if(currentAdmin) document.getElementById('admin-panel').style.display='block'; else document.getElementById('admin-login').style.display='block'; };
+    window.closePanels = () => { document.getElementById('overlay').style.display='none'; document.getElementById('admin-login').style.display='none'; document.getElementById('admin-panel').style.display='none'; };
+</script>
+</body>
+</html>
